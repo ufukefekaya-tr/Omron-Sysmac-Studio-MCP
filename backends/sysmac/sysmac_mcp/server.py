@@ -1,3 +1,4 @@
+# Ufuk Efe Kaya • 2026-12-23 • Sysmac MCP araç açıklamaları ve kullanım talimatları Türkçeleştirildi.
 """MCP stdio server for Omron Sysmac Studio 1.47 (NJ/NX ladder through IEC 61131-10 XML).
 
 write_program imports IEC 61131-10 ladder into a session-owned project, assigns the program
@@ -29,19 +30,21 @@ VAR_SCHEMA = {"type": "object", "properties": {
 RUNG_SCHEMA = {"type": "object", "properties": {
     "comment": {"type": "string"}, "elements": {"type": "array", "items": {"type": "object"}}}, "required": ["elements"]}
 LADDER_PROPS = {
-    "program": {"type": "string", "default": "AgentProgram", "description": "Program POU name"},
+    "program": {"type": "string", "default": "AgentProgram", "description": "Programın POU adı"},
     "variables": {"type": "array", "items": VAR_SCHEMA},
     "rungs": {"type": "array", "items": RUNG_SCHEMA},
 }
 
 INSTRUCTIONS = (
-    "Sysmac Studio ladder uses named variables. Declare every BOOL in variables (program-local). Rung elements: "
-    "contacts {kind: NO|NC, args: [name]}, parallel {branch: [[...],[...]]} (nesting allowed), then one output: "
-    "OUT/SET/RST [bool], TON/TOF/TP [instance, T#3s], CTU [instance, PV, reset_bool]. Instances are declared "
-    "automatically; contacts read them as <instance>.Q. Call sysmac_validate, then sysmac_write_program (imports "
-    "into a new session-owned project, assigns PrimaryTask and verifies after reopen), sysmac_build to "
-    "re-check, sysmac_read_program for read-back. Map variables to I/O ports in Sysmac Studio's I/O Map yourself; "
-    "nothing is transferred to a Controller. Uses the desktop: one call at a time."
+    "Sysmac Studio'da her BOOL değişkenini variables içinde programa yerel tanımlayın. "
+    "Kontaklar {kind: NO|NC, args: [name]}, paralel kollar {branch: [[...],[...]]} biçimindedir. "
+    "İç içe kollar kullanılabilir. Her ağın sonunda tek çıkış bulunur. "
+    "OUT/SET/RST [bool], TON/TOF/TP [instance, T#3s], CTU [instance, PV, reset_bool]. "
+    "Örnekler otomatik tanımlanır ve kontaklar <instance>.Q değerini okur. "
+    "Önce sysmac_validate çağırın. Yazma yetkisi verilmişse sysmac_write_program yeni projeye "
+    "aktarır, PrimaryTask'a atar ve yeniden açınca doğrular. Aynı oturumda sysmac_build ile "
+    "derleyin, sysmac_read_program ile kaydı okuyun. I/O Map eşlemesi kullanıcıya aittir. "
+    "PLC'ye aktarım yapılmaz. Masaüstünde aynı anda tek çağrı yürütün."
 )
 
 
@@ -49,18 +52,18 @@ def _tools() -> list[dict[str, Any]]:
     def schema(props, required=()):
         return {"type": "object", "properties": props, "required": list(required), "additionalProperties": False}
     return [
-        {"name": "list_devices", "description": "Controller models write_program can create a new project for.",
+        {"name": "list_devices", "description": "Yeni proje oluşturulabilen kontrolör modellerini listeler.",
          "inputSchema": schema({})},
-        {"name": "validate", "description": "Check variables and rungs and return the IEC 61131-10 XML and expected logic. Writes nothing.",
+        {"name": "validate", "description": "Değişkenleri ve ladder ağlarını denetler. Dosya yazmadan IEC 61131-10 XML ve beklenen mantığı döndürür.",
          "inputSchema": schema(LADDER_PROPS, ["rungs"])},
-        {"name": "write_program", "description": "Start with Sysmac closed. Import LD into a new or same-session project, assign PrimaryTask (Run), build and verify after reopen. Replacing an existing POU requires overwrite and creates a backup.",
+        {"name": "write_program", "description": "İlk çağrıda Sysmac kapalı olmalı. LD programını yeni veya bu oturuma ait projeye aktarır, PrimaryTask (Run) atamasını yapar, derler ve yeniden açıp doğrular. Var olan POU için overwrite gerekir ve yedek alınır.",
          "inputSchema": schema({**LADDER_PROPS, "device": {"type": "string", "enum": DEVICES, "default": "NX1P2-1040DT"},
                                 "project_name": {"type": "string", "minLength": 1},
                                 "overwrite": {"type": "boolean", "default": False},
                                 "xml_path": {"type": "string", "description": "optional: keep the generated XML here"}}, ["rungs"])},
-        {"name": "build", "description": "Run Check All Programs and Build Controller in the session-owned project. Returns compiler counts and messages, not scheduling evidence.",
+        {"name": "build", "description": "Bu oturumun projesinde Check All Programs ve Build Controller çalıştırır. Sonuçta hata ve uyarı sayıları vardır. Görev atamasını ayrıca doğrulayın.",
          "inputSchema": schema({})},
-        {"name": "read_program", "description": "Read saved ladder and PrimaryTask startup assignment in the session-owned project, without saving.",
+        {"name": "read_program", "description": "Projeye yazmadan kaydedilmiş ladder mantığını ve PrimaryTask başlangıç atamasını okur.",
          "inputSchema": schema({"program": {"type": "string"}, "include_listing": {"type": "boolean", "default": False}}, ["program"])},
     ]
 
@@ -230,9 +233,9 @@ def serve(server: Server) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sysmac-mcp", description=__doc__.splitlines()[0])
-    parser.add_argument("--allow-write", action="store_true", help="enable write_program")
+    parser.add_argument("--allow-write", action="store_true", help="write_program aracını etkinleştir")
     parser.add_argument("--gui-python", default=os.environ.get("SYSMAC_GUI_PYTHON"),
-                        help="Windows python.exe with pywinauto + pywin32")
+                        help="pywinauto ve pywin32 kurulu Windows python.exe yolu")
     parser.add_argument("--sysmac-exe", default=os.environ.get("SYSMAC_EXE"))
     args = parser.parse_args(argv)
     serve(Server(args.gui_python, args.sysmac_exe, args.allow_write))
